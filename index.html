@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Oferte Locații · Universum</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,600;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background: #f4f5f7; font-family: 'DM Sans', sans-serif; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    .input-field, .textarea-field, .select-field {
+      width: 100%; padding: 0.65rem 0.9rem;
+      background: #fff; border: 1.5px solid #dde1ea;
+      border-radius: 7px; color: #1a1f2e;
+      font-size: 0.875rem; font-family: 'DM Sans', sans-serif;
+      outline: none; box-sizing: border-box;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-field:focus, .select-field:focus {
+      border-color: #b89a5e;
+      box-shadow: 0 0 0 3px rgba(184,154,94,0.12);
+    }
+    .input-field.error { border-color: #e05555; box-shadow: 0 0 0 3px rgba(224,85,85,0.1); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #b89a5e, #d4b878);
+      border: none; border-radius: 8px; padding: 0.8rem 2rem;
+      color: #1a1200; font-size: 0.82rem; font-weight: 700;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; box-shadow: 0 4px 16px rgba(184,154,94,0.3);
+      transition: transform 0.15s, box-shadow 0.15s;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(184,154,94,0.4); }
+    .btn-ghost {
+      background: transparent; border: 1.5px solid #dde1ea; border-radius: 7px;
+      padding: 0.55rem 1rem; color: #666; font-size: 0.8rem;
+      cursor: pointer; transition: border-color 0.2s; font-family: 'DM Sans', sans-serif;
+    }
+    .btn-ghost:hover { border-color: #b89a5e; color: #b89a5e; }
+    .btn-danger {
+      background: transparent; border: none; color: #ccc;
+      font-size: 1rem; cursor: pointer; padding: 0.2rem 0.5rem;
+      transition: color 0.15s; line-height: 1;
+    }
+    .btn-danger:hover { color: #e05555; }
+
+    .project-card {
+      background: #fff; border: 1.5px solid #b89a5e33;
+      border-radius: 10px; padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem; animation: fadeIn 0.2s ease;
+    }
+    .location-row {
+      display: grid; grid-template-columns: 1fr 160px 36px;
+      gap: 0.75rem; align-items: center; margin-bottom: 0.6rem;
+      animation: fadeIn 0.15s ease;
+    }
+    .label { font-size: 0.74rem; color: #333; margin-bottom: 0.3rem; display: block; }
+    .hint { font-size: 0.68rem; color: #666; font-style: italic; margin-bottom: 0.35rem; }
+  </style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script type="importmap">
+  { "imports": { "react": "https://esm.sh/react@18", "react-dom/client": "https://esm.sh/react-dom@18/client" } }
+</script>
+<script type="module">
+import React, { useState, useRef } from 'react';
+import { createRoot } from 'react-dom/client';
+
+// ── CONFIG ──────────────────────────────────────────────────
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ilsddM_iJv97N0figQ8xwKHcyHbm3pQAkcXYa8EllMB1RFHUF6KKiaAEMdtusyH_9w/exec";
+
+// URL-ul scriptului de brief (pentru a lua datele proiectului)
+const BRIEF_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbx0ilsddM_iJv97N0figQ8xwKHcyHbm3pQAkcXYa8EllMB1RFHUF6KKiaAEMdtusyH_9w/exec";
+
+const e = React.createElement;
+
+// ── Shell ────────────────────────────────────────────────────
+const Shell = ({ children }) => e('div', { style: { minHeight: "100vh", background: "#f4f5f7" } },
+  e('div', { style: { background: "#1a1f2e", padding: "1rem 2rem", display: "flex", alignItems: "center", gap: "1rem", position: "sticky", top: 0, zIndex: 100, boxShadow: "0 2px 8px rgba(0,0,0,0.15)" } },
+    e('div', { style: { width: "7px", height: "7px", borderRadius: "50%", background: "#b89a5e" } }),
+    e('span', { style: { fontFamily: "'Playfair Display', serif", fontSize: "1rem", color: "#e8d5a8" } }, "UNIVERSUM"),
+    e('span', { style: { color: "#3a4460" } }, "|"),
+    e('span', { style: { fontSize: "0.72rem", letterSpacing: "0.12em", color: "#6b7a99", textTransform: "uppercase" } }, "Oferte Locații"),
+    e('span', { style: { marginLeft: "auto", fontSize: "0.65rem", color: "#4a5570" } }, "Ely · Google Sheets sync")
+  ),
+  e('div', { style: { maxWidth: "680px", margin: "0 auto", padding: "2.5rem 1.5rem" } }, children)
+);
+
+// ── App ──────────────────────────────────────────────────────
+const App = () => {
+  const [codProiect, setCodProiect] = useState("");
+  const [projectInfo, setProjectInfo] = useState(null); // { client, account, tipEveniment }
+  const [loadingProject, setLoadingProject] = useState(false);
+  const [projectError, setProjectError] = useState("");
+  const [locations, setLocations] = useState([{ id: 1, name: "", expiry: "" }]);
+  const [status, setStatus] = useState("idle"); // idle | sending | success | error
+  const codRef = useRef();
+
+  const lookupProject = async () => {
+    if (!codProiect.trim()) return;
+    setLoadingProject(true);
+    setProjectError("");
+    setProjectInfo(null);
+    try {
+      const res = await fetch(BRIEF_SCRIPT_URL + "?lookup=" + encodeURIComponent(codProiect.trim()));
+      const data = await res.json();
+      if (data.found) {
+        setProjectInfo({ client: data.client, account: data.account, tipEveniment: data.tipEveniment });
+      } else {
+        setProjectError("Codul " + codProiect + " nu a fost găsit în sistem.");
+      }
+    } catch {
+      setProjectError("Eroare la căutare. Verifică conexiunea.");
+    }
+    setLoadingProject(false);
+  };
+
+  const addLocation = () => {
+    setLocations(prev => [...prev, { id: Date.now(), name: "", expiry: "" }]);
+  };
+
+  const removeLocation = (id) => {
+    if (locations.length === 1) return;
+    setLocations(prev => prev.filter(l => l.id !== id));
+  };
+
+  const updateLocation = (id, field, val) => {
+    setLocations(prev => prev.map(l => l.id === id ? { ...l, [field]: val } : l));
+  };
+
+  const isValid = () => {
+    if (!codProiect.trim() || !projectInfo) return false;
+    return locations.every(l => l.name.trim() && l.expiry);
+  };
+
+  const submit = async () => {
+    if (!isValid()) return;
+    setStatus("sending");
+    try {
+      const payload = {
+        codProiect: codProiect.trim(),
+        client: projectInfo.client,
+        account: projectInfo.account,
+        tipEveniment: projectInfo.tipEveniment,
+        locations: locations.map(l => ({ name: l.name.trim(), expiry: l.expiry })),
+        submittedAt: new Date().toLocaleString("ro-RO"),
+      };
+      await fetch(APPS_SCRIPT_URL, {
+        method: "POST", mode: "no-cors",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      setStatus("success");
+    } catch {
+      setStatus("error");
+    }
+  };
+
+  const reset = () => {
+    setCodProiect(""); setProjectInfo(null); setProjectError("");
+    setLocations([{ id: 1, name: "", expiry: "" }]);
+    setStatus("idle");
+  };
+
+  // ── Success ──
+  if (status === "success") return e(Shell, null,
+    e('div', { style: { textAlign: "center", padding: "4rem 2rem" } },
+      e('div', { style: { width: "64px", height: "64px", borderRadius: "50%", background: "linear-gradient(135deg, #b89a5e, #d4b878)", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem", fontSize: "1.6rem", color: "#fff" } }, "✓"),
+      e('h2', { style: { fontFamily: "'Playfair Display', serif", color: "#1a1f2e", margin: "0 0 0.5rem" } }, "Oferte salvate!"),
+      e('p', { style: { color: "#555", fontSize: "0.85rem", margin: "0 0 0.3rem" } }, locations.length + " locați" + (locations.length === 1 ? "e înregistrată" : "i înregistrate") + " în Google Sheets."),
+      e('p', { style: { color: "#999", fontSize: "0.78rem", margin: "0 0 2.5rem" } }, "#" + codProiect + " · " + (projectInfo?.client || "")),
+      e('button', { onClick: reset, className: "btn-primary" }, "+ Proiect nou")
+    )
+  );
+
+  // ── Error ──
+  if (status === "error") return e(Shell, null,
+    e('div', { style: { textAlign: "center", padding: "4rem 2rem" } },
+      e('div', { style: { width: "64px", height: "64px", borderRadius: "50%", background: "#fff0f0", border: "2px solid #e05555", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.5rem", fontSize: "1.6rem", color: "#e05555" } }, "✕"),
+      e('h2', { style: { fontFamily: "'Playfair Display', serif", color: "#1a1f2e", margin: "0 0 0.5rem" } }, "Eroare"),
+      e('p', { style: { color: "#e05555", fontSize: "0.85rem", margin: "0 0 2rem" } }, "Eroare de retea. Incearca din nou."),
+      e('button', { onClick: () => setStatus("idle"), className: "btn-ghost" }, "← Înapoi")
+    )
+  );
+
+  // ── Sending ──
+  if (status === "sending") return e(Shell, null,
+    e('div', { style: { textAlign: "center", padding: "5rem 2rem" } },
+      e('div', { style: { width: "44px", height: "44px", border: "3px solid #eee", borderTopColor: "#b89a5e", borderRadius: "50%", animation: "spin 0.8s linear infinite", margin: "0 auto 1.5rem" } }),
+      e('div', { style: { color: "#333", fontSize: "1rem" } }, "Se salveaza ofertele...")
+    )
+  );
+
+  // ── Form ──
+  return e(Shell, null,
+    e('div', { style: { marginBottom: "2rem" } },
+      e('h1', { style: { fontFamily: "'Playfair Display', serif", fontSize: "1.9rem", margin: "0 0 0.35rem", color: "#1a1f2e" } }, "Oferte Locații"),
+      e('p', { style: { margin: 0, color: "#555", fontSize: "0.8rem" } }, "Introdu codul proiectului și adaugă locațiile cu datele de expirare")
+    ),
+
+    // ── Cod Proiect ──
+    e('div', { style: { marginBottom: "1.5rem", borderLeft: "3px solid #b89a5e", paddingLeft: "1.5rem" } },
+      e('div', { style: { display: "flex", alignItems: "center", gap: "0.7rem", marginBottom: "0.9rem" } },
+        e('span', { style: { background: "#b89a5e", border: "2px solid #b89a5e", color: "#fff", borderRadius: "50%", width: "24px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.68rem", fontWeight: "700", fontFamily: "monospace" } }, "1"),
+        e('h3', { style: { margin: 0, fontSize: "0.82rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "#111", fontWeight: "700" } }, "Cod Proiect")
+      ),
+      e('div', { style: { display: "flex", gap: "0.75rem" } },
+        e('input', {
+          ref: codRef,
+          type: "text", value: codProiect,
+          onChange: ev => { setCodProiect(ev.target.value); setProjectInfo(null); setProjectError(""); },
+          onKeyDown: ev => { if (ev.key === "Enter") lookupProject(); },
+          placeholder: "ex. 1000",
+          className: "input-field" + (projectError ? " error" : ""),
+          style: { maxWidth: "200px" }
+        }),
+        e('button', {
+          onClick: lookupProject,
+          className: "btn-primary",
+          style: { padding: "0.65rem 1.5rem", fontSize: "0.78rem" },
+          disabled: loadingProject
+        }, loadingProject ? "..." : "Caută →")
+      ),
+
+      // Project info card
+      projectError && e('div', { style: { marginTop: "0.75rem", padding: "0.7rem 1rem", background: "#fff5f5", border: "1.5px solid #fca5a5", borderRadius: "7px", fontSize: "0.8rem", color: "#c0392b" } }, projectError),
+
+      projectInfo && e('div', { style: { marginTop: "0.9rem", padding: "1rem 1.25rem", background: "#fdf8f0", border: "1.5px solid #b89a5e55", borderRadius: "8px", animation: "fadeIn 0.2s ease" } },
+        e('div', { style: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "1rem" } },
+          e('div', null,
+            e('div', { style: { fontSize: "0.62rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "#b89a5e", marginBottom: "3px" } }, "CLIENT"),
+            e('div', { style: { fontSize: "0.9rem", fontWeight: "700", color: "#1a1f2e" } }, projectInfo.client)
+          ),
+          e('div', null,
+            e('div', { style: { fontSize: "0.62rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "#b89a5e", marginBottom: "3px" } }, "ACCOUNT"),
+            e('div', { style: { fontSize: "0.9rem", color: "#333" } }, projectInfo.account)
+          ),
+          e('div', null,
+            e('div', { style: { fontSize: "0.62rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "#b89a5e", marginBottom: "3px" } }, "TIP EVENIMENT"),
+            e('div', { style: { fontSize: "0.9rem", color: "#333" } }, projectInfo.tipEveniment)
+          )
+        )
+      )
+    ),
+
+    // ── Locații ──
+    projectInfo && e('div', { style: { borderLeft: "3px solid #b89a5e", paddingLeft: "1.5rem" } },
+      e('div', { style: { display: "flex", alignItems: "center", gap: "0.7rem", marginBottom: "1rem" } },
+        e('span', { style: { background: "#b89a5e", border: "2px solid #b89a5e", color: "#fff", borderRadius: "50%", width: "24px", height: "24px", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "0.68rem", fontWeight: "700", fontFamily: "monospace" } }, "2"),
+        e('h3', { style: { margin: 0, fontSize: "0.82rem", letterSpacing: "0.1em", textTransform: "uppercase", color: "#111", fontWeight: "700" } }, "Locații propuse")
+      ),
+
+      // Column headers
+      e('div', { style: { display: "grid", gridTemplateColumns: "1fr 160px 36px", gap: "0.75rem", marginBottom: "0.4rem", paddingLeft: "0.1rem" } },
+        e('span', { className: "label", style: { marginBottom: 0 } }, "Nume locație"),
+        e('span', { className: "label", style: { marginBottom: 0 } }, "Data expirare"),
+        e('span')
+      ),
+
+      locations.map((loc, idx) =>
+        e('div', { key: loc.id, className: "location-row" },
+          e('input', {
+            type: "text", value: loc.name,
+            onChange: ev => updateLocation(loc.id, "name", ev.target.value),
+            placeholder: "ex. Ana Hotel, Bacolux...",
+            className: "input-field" + (!loc.name.trim() && status !== "idle" ? " error" : ""),
+          }),
+          e('input', {
+            type: "date", value: loc.expiry,
+            onChange: ev => updateLocation(loc.id, "expiry", ev.target.value),
+            className: "input-field" + (!loc.expiry && status !== "idle" ? " error" : ""),
+          }),
+          e('button', {
+            onClick: () => removeLocation(loc.id),
+            className: "btn-danger",
+            title: "Șterge",
+            disabled: locations.length === 1
+          }, "×")
+        )
+      ),
+
+      e('div', { style: { marginTop: "0.75rem", marginBottom: "2rem" } },
+        e('button', { onClick: addLocation, className: "btn-ghost" }, "+ Adaugă locație")
+      ),
+
+      e('div', { style: { display: "flex", justifyContent: "flex-end", gap: "1rem", alignItems: "center" } },
+        e('span', { style: { fontSize: "0.7rem", color: "#888" } }, locations.length + " locați" + (locations.length === 1 ? "e" : "i")),
+        e('button', {
+          onClick: submit,
+          className: "btn-primary",
+          disabled: !isValid()
+        }, "Salvează în Sheets →")
+      )
+    )
+  );
+};
+
+createRoot(document.getElementById('app')).render(e(App));
+</script>
+</body>
+</html>
